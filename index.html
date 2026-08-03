@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Fluppy Bird Arcade - Neon Cyber Flappy Adventure</title>
+  <meta name="description" content="An arcade-quality Fluppy Bird game with Web Audio SFX, power-ups, skin unlocks, particle effects, and high scores!">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app-viewport">
+    <!-- Main Game Container -->
+    <div id="game-container">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- In-Game HUD -->
+      <div id="hud" class="hud-layer hidden">
+        <div class="hud-top">
+          <div class="score-badge">
+            <span id="hud-score">0</span>
+          </div>
+          <div class="hud-right">
+            <div class="coin-badge">
+              <span class="coin-icon">🪙</span>
+              <span id="hud-coins">0</span>
+            </div>
+            <button id="btn-pause" class="icon-btn" title="Pause Game (P)">⏸️</button>
+          </div>
+        </div>
+
+        <div id="powerup-active-bar" class="powerup-bar hidden">
+          <span id="powerup-icon">🛡️</span>
+          <div class="powerup-meter">
+            <div id="powerup-progress" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Start Screen Overlay -->
+      <div id="start-screen" class="overlay-layer">
+        <div class="glass-card main-menu-card">
+          <div class="brand-header">
+            <div class="logo-bird-anim">
+              <canvas id="logo-bird-canvas" width="64" height="64"></canvas>
+            </div>
+            <h1 class="game-title">FLUPPY<br><span class="title-sub">BIRD</span></h1>
+            <span class="version-tag">ULTIMATE ARCADE</span>
+          </div>
+
+          <div class="difficulty-picker">
+            <label class="section-label">DIFFICULTY</label>
+            <div class="mode-buttons">
+              <button class="mode-btn" data-mode="easy">EASY</button>
+              <button class="mode-btn active" data-mode="classic">CLASSIC</button>
+              <button class="mode-btn" data-mode="hardcore">HARDCORE</button>
+              <button class="mode-btn" data-mode="zen">ZEN</button>
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <button id="btn-play" class="btn-primary glow-btn">
+              <span class="btn-icon">▶</span> PLAY NOW
+            </button>
+            <div class="btn-row">
+              <button id="btn-shop" class="btn-secondary">
+                <span>🛒</span> SHOP
+              </button>
+              <button id="btn-stats" class="btn-secondary">
+                <span>🏆</span> STATS
+              </button>
+            </div>
+          </div>
+
+          <div class="controls-hint">
+            <span>PRESS <kbd>SPACE</kbd> OR <kbd>TAP</kbd> TO FLAP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Screen Overlay -->
+      <div id="gameover-screen" class="overlay-layer hidden">
+        <div class="glass-card gameover-card">
+          <h2 class="card-title text-danger">GAME OVER</h2>
+
+          <div class="medal-ribbon">
+            <div id="medal-icon" class="medal-badge">🥉</div>
+            <div id="new-highscore-tag" class="new-tag hidden">NEW BEST!</div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">SCORE</span>
+              <span id="go-score" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">BEST</span>
+              <span id="go-highscore" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">COINS</span>
+              <span id="go-coins" class="stat-value">+0</span>
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <button id="btn-restart" class="btn-primary glow-btn">
+              <span class="btn-icon">🔄</span> PLAY AGAIN
+            </button>
+            <div class="btn-row">
+              <button id="btn-go-shop" class="btn-secondary">
+                <span>🛒</span> SHOP
+              </button>
+              <button id="btn-go-menu" class="btn-secondary">
+                <span>🏠</span> MENU
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Screen Overlay -->
+      <div id="pause-screen" class="overlay-layer hidden">
+        <div class="glass-card pause-card">
+          <h2 class="card-title">GAME PAUSED</h2>
+          <div class="action-stack">
+            <button id="btn-resume" class="btn-primary">▶ RESUME</button>
+            <button id="btn-pause-restart" class="btn-secondary">🔄 RESTART</button>
+            <button id="btn-pause-menu" class="btn-secondary">🏠 MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shop Modal Overlay -->
+      <div id="shop-modal" class="modal-layer hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>BIRD SKINS SHOP</h3>
+            <div class="coin-display">🪙 <span id="shop-coins-val">0</span></div>
+            <button id="btn-close-shop" class="close-btn">&times;</button>
+          </div>
+          <div class="skins-grid" id="skins-container">
+            <!-- Dynamically generated by shop.js -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats / Settings Modal Overlay -->
+      <div id="stats-modal" class="modal-layer hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>PLAYER STATS & AUDIO</h3>
+            <button id="btn-close-stats" class="close-btn">&times;</button>
+          </div>
+          <div class="modal-body">
+            <div class="stats-section">
+              <h4>CAREER STATISTICS</h4>
+              <div class="stats-list">
+                <div class="stat-row"><span>High Score (Classic):</span><strong id="st-hs-classic">0</strong></div>
+                <div class="stat-row"><span>High Score (Hardcore):</span><strong id="st-hs-hardcore">0</strong></div>
+                <div class="stat-row"><span>Total Flaps:</span><strong id="st-flaps">0</strong></div>
+                <div class="stat-row"><span>Total Games:</span><strong id="st-games">0</strong></div>
+                <div class="stat-row"><span>Total Coins Collected:</span><strong id="st-coins">0</strong></div>
+              </div>
+            </div>
+
+            <div class="settings-section">
+              <h4>AUDIO & VISUALS</h4>
+              <div class="setting-row">
+                <span>Sound FX:</span>
+                <button id="btn-toggle-sfx" class="toggle-btn active">ON</button>
+              </div>
+              <div class="setting-row">
+                <span>Chiptune BGM:</span>
+                <button id="btn-toggle-bgm" class="toggle-btn">OFF</button>
+              </div>
+              <div class="setting-row">
+                <span>Particles:</span>
+                <button id="btn-toggle-particles" class="toggle-btn active">HIGH</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Game Scripts -->
+  <script src="js/audio.js?v=3"></script>
+  <script src="js/particles.js?v=3"></script>
+  <script src="js/shop.js?v=3"></script>
+  <script src="js/game.js?v=3"></script>
+</body>
+</html>
